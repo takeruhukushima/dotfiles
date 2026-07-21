@@ -1,0 +1,84 @@
+{
+  description = "fukushimatakeru's modern dotfiles (Single File Edition)";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    nix-claude-code.url = "github:ryoppippi/nix-claude-code";
+    flake-parts.url = "github:hercules-ci/flake-parts";
+  };
+
+  outputs = inputs@{ flake-parts, nixpkgs, home-manager, nix-claude-code, ... }:
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      
+      systems = [ "aarch64-darwin" "x86_64-linux" ];
+
+      # 1. 便利な適用コマンド「nix run .#switch」の定義
+      perSystem = { pkgs, ... }: {
+        apps.switch = {
+          type = "app";
+          program = toString (pkgs.writeShellScript "hm-switch" ''
+            echo "Home Managerの設定を適用します..."
+            nix run nixpkgs#home-manager -- switch --flake .
+            echo "完了しました！"
+          '');
+        };
+      };
+
+      # 2. システム全体の設定
+      flake = let
+        # ★ここが home.nix の代わり！ MacとWSLで共通のアプリ設定を変数化
+        commonHome = { pkgs, ... }: {
+          home.stateVersion = "24.05";
+          home.packages = [
+            pkgs.git
+            pkgs.ripgrep
+            pkgs.direnv
+            pkgs.nix-direnv
+            pkgs.opencode
+            pkgs.claude-code
+          ];
+          programs.home-manager.enable = true;
+        };
+      in {
+        homeConfigurations = {
+          
+          # Mac向けエントリーポイント
+          "fukushimatakeru" = home-manager.lib.homeManagerConfiguration {
+            pkgs = import nixpkgs {
+              system = "aarch64-darwin";
+              config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "claude" ];
+              overlays = [ nix-claude-code.overlays.default ];
+            };
+            modules = [
+              commonHome # 上の共通設定を読み込む
+              {
+                home.username = "fukushimatakeru";
+                home.homeDirectory = "/Users/fukushimatakeru";
+              }
+            ];
+          };
+
+          # WSL(Linux)向けエントリーポイント
+          "fukushimatakeru-wsl" = home-manager.lib.homeManagerConfiguration {
+            pkgs = import nixpkgs {
+              system = "x86_64-linux";
+              config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "claude" ];
+              overlays = [ nix-claude-code.overlays.default ];
+            };
+            modules = [
+              commonHome # まったく同じ共通設定を使い回す
+              {
+                home.username = "fukushimatakeru";
+                home.homeDirectory = "/home/fukushimatakeru";
+              }
+            ];
+          };
+
+        };
+      };
+    };
+}
