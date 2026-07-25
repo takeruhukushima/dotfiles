@@ -40,6 +40,10 @@
             pkgs.nix-direnv
             pkgs.opencode
             pkgs.claude-code
+            pkgs.python3
+            pkgs.uv
+            pkgs.nodejs
+            pkgs.pnpm
           ];
           programs.home-manager.enable = true;
         };
