@@ -44,6 +44,7 @@
             pkgs.uv
             pkgs.nodejs
             pkgs.pnpm
+            pkgs.openclaw
           ];
           programs.home-manager.enable = true;
         };
@@ -55,6 +56,7 @@
             pkgs = import nixpkgs {
               system = "aarch64-darwin";
               config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "claude" ];
+              config.permittedInsecurePackages = [ "openclaw-2026.6.11" ];
               overlays = [ nix-claude-code.overlays.default ];
             };
             modules = [
@@ -71,6 +73,7 @@
             pkgs = import nixpkgs {
               system = "x86_64-linux";
               config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "claude" ];
+              config.permittedInsecurePackages = [ "openclaw-2026.6.11" ];
               overlays = [ nix-claude-code.overlays.default ];
             };
             modules = [
