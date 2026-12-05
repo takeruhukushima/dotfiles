@@ -9,6 +9,7 @@
     };
     nix-claude-code.url = "github:ryoppippi/nix-claude-code";
     flake-parts.url = "github:hercules-ci/flake-parts";
+    dupin.url = "github:dupinapp/dupin";
   };
 
   outputs = inputs@{ flake-parts, nixpkgs, home-manager, nix-claude-code, ... }:
@@ -59,9 +60,17 @@
             };
             modules = [
               commonHome # 上の共通設定を読み込む
+              inputs.dupin.homeManagerModules.default
               {
                 home.username = "fukushimatakeru";
                 home.homeDirectory = "/Users/fukushimatakeru";
+
+                # Dupin（ランチャー）をログイン時に launchd で常駐させる
+                # settings は空のまま: ~/.config/dupin/config.toml は Nix 管理外で Settings から編集可能
+                programs.dupin = {
+                  enable = true;
+                  launchd.enable = true;
+                };
               }
             ];
           };
