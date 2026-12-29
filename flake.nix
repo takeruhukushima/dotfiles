@@ -10,6 +10,7 @@
     nix-claude-code.url = "github:ryoppippi/nix-claude-code";
     flake-parts.url = "github:hercules-ci/flake-parts";
     dupin.url = "github:dupinapp/dupin";
+    tangled.url = "git+https://tangled.org/tangled.org/core";
   };
 
   outputs = inputs@{ flake-parts, nixpkgs, home-manager, nix-claude-code, ... }:
@@ -33,6 +34,7 @@
       flake = let
         # ★ここが home.nix の代わり！ MacとWSLで共通のアプリ設定を変数化
         commonHome = { pkgs, ... }: {
+          imports = [ inputs.tangled.homeManagerModules.cli ];
           home.stateVersion = "24.05";
           home.packages = [
             pkgs.git
@@ -47,6 +49,7 @@
             pkgs.pnpm
           ];
           programs.home-manager.enable = true;
+          programs.tangled.enable = true;
         };
       in {
         homeConfigurations = {
